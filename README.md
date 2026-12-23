@@ -5,7 +5,7 @@ GitHub Codespaces上で、Xvfbの仮想ディスプレイにChromiumを起動し
 ## 構成
 
 - `mcr.microsoft.com/devcontainers/base:ubuntu` をベースにしたDev Container
-- Chromium、Xvfb、Openbox、x11vnc、noVNC、websockify
+- Chromiumエンジン互換のGoogle Chrome Stable、Xvfb、Openbox、x11vnc、noVNC、websockify
 - Chromium起動時に自動実行される `postStartCommand`
 - noVNCは `0.0.0.0:6080` で待ち受けますが、Codespaces側ではPrivate転送を前提にします
 - VNC (`5900`) は `-localhost` でコンテナ内localhostに限定し、Codespacesへ転送しません
@@ -94,7 +94,7 @@ stop-chromium.sh
 start-chromium.sh
 ```
 
-メモリ不足を避けるため、Codespaceのマシンサイズを上げることも検討してください。`--no-sandbox` はセキュリティを下げるため、この構成では使用していません。
+Ubuntuの`chromium-browser`はSnapへの移行パッケージであり、Dev Container内ではSnapを使用しないため、Dockerfileでは署名付きGoogle公式APTリポジトリのStable版（Chromiumエンジン）を使用しています。メモリ不足を避けるため、Codespaceのマシンサイズを上げることも検討してください。`--no-sandbox` はセキュリティを下げるため、この構成では使用していません。
 
 ### Actionsが403になる
 
