@@ -48,7 +48,13 @@ echo $! > "$PID_DIR/novnc.pid"
 
 PROFILE_DIR="${CHROMIUM_PROFILE_DIR:-${HOME}/.chromium-codespace}"
 mkdir -p "$PROFILE_DIR"
-DISPLAY="$DISPLAY" chromium \
+CHROMIUM_BIN="$(command -v chromium || command -v chromium-browser || command -v google-chrome || true)"
+if [[ -z "$CHROMIUM_BIN" ]]; then
+  echo "Chromium executable was not found (tried chromium, chromium-browser, google-chrome)" >&2
+  exit 1
+fi
+
+DISPLAY="$DISPLAY" "$CHROMIUM_BIN" \
   --user-data-dir="$PROFILE_DIR" \
   --no-first-run \
   --no-default-browser-check \
