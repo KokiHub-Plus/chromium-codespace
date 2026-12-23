@@ -1,0 +1,23 @@
+{
+  "name": "Chromium over noVNC",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "remoteUser": "vscode",
+  "overrideCommand": true,
+  "init": true,
+  "forwardPorts": [6080],
+  "portsAttributes": {
+    "6080": {
+      "label": "Chromium noVNC (Private)",
+      "protocol": "http",
+      "onAutoForward": "notify"
+    }
+  },
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "4gb"
+  },
+  "postStartCommand": "bash .devcontainer/scripts/start-chromium.sh"
+}

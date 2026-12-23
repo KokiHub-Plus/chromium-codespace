@@ -1,0 +1,72 @@
+name: Control existing Codespace
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Codespace operation'
+        required: true
+        type: choice
+        options:
+          - START
+          - STOP
+          - STATUS
+      codespace_name:
+        description: 'Existing Codespace name (for example: opinionated-space-abc123)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.CODESPACES_TOKEN }}
+      API_URL: https://api.github.com/user/codespaces/${{ inputs.codespace_name }}
+    steps:
+      - name: Validate secret
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          if [[ -z "${GH_TOKEN:-}" ]]; then
+            echo 'Repository secret CODESPACES_TOKEN is not configured.' >&2
+            exit 1
+          fi
+
+      - name: Control Codespace
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          headers=(-H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' -H "Authorization: Bearer ${GH_TOKEN}")
+          case '${{ inputs.action }}' in
+            START)
+              method=POST
+              url="${API_URL}/start"
+              ;;
+            STOP)
+              method=POST
+              url="${API_URL}/stop"
+              ;;
+            STATUS)
+              method=GET
+              url="${API_URL}"
+              ;;
+            *)
+              echo 'Unsupported action.' >&2
+              exit 2
+              ;;
+          esac
+
+          response_file="$(mktemp)"
+          trap 'rm -f "$response_file"' EXIT
+          status_code="$(curl --silent --show-error --location --request "$method" "${headers[@]}" --output "$response_file" --write-out '%{http_code}' "$url")"
+          if [[ "$status_code" -lt 200 || "$status_code" -ge 300 ]]; then
+            echo "GitHub API request failed with HTTP ${status_code}:" >&2
+            jq -r '.message // .' "$response_file" >&2 || cat "$response_file" >&2
+            exit 1
+          fi
+
+          jq '{name, state, web_url, location, machine: .machine.name, idle_timeout_minutes}' "$response_file"
